@@ -1,0 +1,106 @@
+{
+  "asset": {
+    "version": "2.0",
+    "generator": "OpenVSCodeModelGenerator"
+  },
+  "scene": 0,
+  "scenes": [
+    {
+      "nodes": [0]
+    }
+  ],
+  "nodes": [
+    {
+      "name": "SummerDress",
+      "children": [1],
+      "translation": [0, 0, 0]
+    },
+    {
+      "name": "DressBody",
+      "mesh": 0
+    }
+  ],
+  "materials": [
+    {
+      "name": "DressMaterial",
+      "pbrMetallicRoughness": {
+        "baseColorFactor": [0.118, 0.251, 0.686, 1.0],
+        "metallicFactor": 0.0,
+        "roughnessFactor": 0.8
+      },
+      "doubleSided": true
+    }
+  ],
+  "meshes": [
+    {
+      "name": "DressBody",
+      "primitives": [
+        {
+          "attributes": {
+            "POSITION": 0,
+            "NORMAL": 1,
+            "TEXCOORD_0": 2
+          },
+          "indices": 3,
+          "material": 0
+        }
+      ]
+    }
+  ],
+  "accessors": [
+    {
+      "bufferView": 0,
+      "componentType": 5126,
+      "count": 24,
+      "type": "VEC3",
+      "max": [0.5, 1.5, 0.3],
+      "min": [-0.5, -0.1, -0.3]
+    },
+    {
+      "bufferView": 1,
+      "componentType": 5126,
+      "count": 24,
+      "type": "VEC3"
+    },
+    {
+      "bufferView": 2,
+      "componentType": 5126,
+      "count": 24,
+      "type": "VEC2"
+    },
+    {
+      "bufferView": 3,
+      "componentType": 5123,
+      "count": 36,
+      "type": "SCALAR"
+    }
+  ],
+  "bufferViews": [
+    {
+      "buffer": 0,
+      "byteOffset": 0,
+      "byteLength": 288
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 288,
+      "byteLength": 288
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 576,
+      "byteLength": 192
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 768,
+      "byteLength": 72
+    }
+  ],
+  "buffers": [
+    {
+      "byteLength": 840,
+      "uri": "data:application/octet-stream;base64,AACAvwAAAL8AAAA/AACAPwAAAL8AAAA/AACAvwAAAD8AAAA/AACAPwAAAD8AAAA/AACAvwAAAD8AAAA/AACAPwAAAD8AAAA/AACAvwAAAD8AAAC/AACAPwAAAD8AAAC/AACAvwAAAD8AAAC/AACAPwAAAD8AAAC/AACAvwAAAL8AAAC/AACAPwAAAL8AAAC/AACAvwAAAL8AAAC/AACAPwAAAL8AAAC/AACAvwAAAL8AAAA/AACAPwAAAL8AAAA/AACAPwAAAL8AAAA/AACAPwAAAD8AAAA/AACAPwAAAL8AAAC/AACAPwAAAD8AAAC/AACAvwAAAL8AAAC/AACAvwAAAD8AAAC/AACAvwAAAL8AAAA/AACAvwAAAD8AAAA/AAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAAAAAAIC/AAAAAAAAAAAAAIC/AAAAAAAAAAAAAIC/AAAAAAAAAAAAAIC/AAAAAAAAgL8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAACAvwAAAAAAAAAAAACAvwAAAAAAAAAAAACAvwAAAAAAAAAAAACAvwAAAAAAAAAAAAAAPwAAAD8AAAA/AAAAPwAAAD8AAAA/AAAAPwAAAD8AAAA/AACAPwAAAD8AAAA/AAAAPwAAAD8AAAA/AAAAPwAAAD8AAAA/AAAAPwAAAD8AAAA/AAAAPwAAAD8AAAA/AAAAPwAAAD8AAAA/AAAAPwAAAD8AAAA/AAAAPwAAAD8AAAA/AAAAPwAAAD8AAAA/AAAAPwAAAD8AAAA/AAAAPwAAAD8AAAA/AAAAAAAAAgABAAAAAgADAAQABgAFAAQABwAGAAgACgAJAAgACwAKAAwADgANAAwADwAOABAAEgARABAAEwASABQAFgAVABQAFwAWAA=="
+    }
+  ]
+}

@@ -17,11 +17,13 @@ import {
   Share2,
   Download
 } from 'lucide-react';
+import { toast } from 'sonner';
 
 import Avatar3D from './ImprovedAvatar3D';
+import SkinnedTryOn from './three/SkinnedTryOn';
 import MeasurementForm from './MeasurementForm';
 import ClothingCatalog from './ClothingCatalog';
-import VirtualTryOnInterface from './VirtualTryOnInterface';
+import { DressingRoom } from '@/components/DressingRoom';
 
 interface MeasurementData {
   height: number;
@@ -64,6 +66,8 @@ const FittingRoomDashboard = () => {
   }>({ items: [] });
   const [wishlist, setWishlist] = useState<ClothingItem[]>([]);
   const [activeTab, setActiveTab] = useState('avatar');
+  const [savedOutfits, setSavedOutfits] = useState<Array<{ id: string; items: { id: string; name: string; type: string; color: string; }[]; snapshot?: string; createdAt: number }>>([]);
+  const [fitFeedback, setFitFeedback] = useState<{ size: 'small' | 'perfect' | 'large'; comfort: number; notes: string }>({ size: 'perfect', comfort: 4, notes: '' });
 
   const handleMeasurementsUpdate = useCallback((newMeasurements: MeasurementData) => {
     setMeasurements(newMeasurements);
@@ -94,11 +98,19 @@ const FittingRoomDashboard = () => {
     });
   }, []);
 
-  const currentClothingItem = currentOutfit.items.length > 0 ? {
-    type: currentOutfit.items[0].type as 'shirt' | 'pants' | 'dress',
-    color: currentOutfit.items[0].color,
-    name: currentOutfit.items[0].name,
-  } : undefined;
+  const mapCategory = (cat: string): 'shirt' | 'pants' | 'dress' | 'jacket' => {
+    if (cat === 'shirts') return 'shirt';
+    if (cat === 'jackets') return 'jacket';
+    if (cat === 'pants') return 'pants';
+    if (cat === 'dresses') return 'dress';
+    return 'shirt';
+  };
+
+  const clothingItems = currentOutfit.items.map((it) => ({
+    type: mapCategory(it.type),
+    color: it.color,
+    name: it.name,
+  }));
 
   return (
     <div className="min-h-screen bg-background">
@@ -150,10 +162,32 @@ const FittingRoomDashboard = () => {
 
               {/* Action Buttons */}
               <div className="flex gap-2">
-                <Button variant="ghost" size="sm" className="hover:bg-accent/20">
+                <Button 
+                  variant="ghost" 
+                  size="sm" 
+                  className="hover:bg-accent/20"
+                  onClick={async () => {
+                    const canvas = document.querySelector('canvas') as HTMLCanvasElement | null;
+                    if (!canvas) { toast.error('Nothing to share yet'); return; }
+                    try {
+                      const dataUrl = canvas.toDataURL('image/png');
+                      await navigator.clipboard.writeText(dataUrl);
+                      toast.success('Snapshot copied to clipboard');
+                    } catch (e) {
+                      toast.error('Copy failed');
+                    }
+                  }}
+                >
                   <Share2 className="w-4 h-4" />
                 </Button>
-                <Button variant="ghost" size="sm" className="hover:bg-accent/20">
+                <Button variant="ghost" size="sm" className="hover:bg-accent/20" onClick={() => {
+                  const canvas = document.querySelector('canvas');
+                  if (!canvas) return;
+                  const link = document.createElement('a');
+                  link.download = 'virtual-fit.png';
+                  link.href = (canvas as HTMLCanvasElement).toDataURL('image/png');
+                  link.click();
+                }}>
                   <Download className="w-4 h-4" />
                 </Button>
                 <Button variant="ghost" size="sm" className="hover:bg-accent/20">
@@ -273,7 +307,8 @@ const FittingRoomDashboard = () => {
                     waist: measurements.waist,
                     hips: measurements.hips,
                   } : undefined}
-                  clothingItem={currentClothingItem}
+                  clothingItem={undefined}
+                  clothingItems={clothingItems}
                 />
               </div>
               <div className="space-y-6">
@@ -300,14 +335,30 @@ const FittingRoomDashboard = () => {
                             </div>
                           </div>
                         ))}
-                        <Button 
-                          variant="outline" 
-                          size="sm" 
-                          className="w-full mt-4"
-                          onClick={() => setCurrentOutfit({ items: [] })}
-                        >
-                          Clear Outfit
-                        </Button>
+                        <div className="flex gap-2">
+                          <Button 
+                            size="sm"
+                            className="flex-1 bg-gradient-primary hover:opacity-90"
+                            onClick={async () => {
+                              const canvas = document.querySelector('canvas') as HTMLCanvasElement | null;
+                              let snapshot: string | undefined = undefined;
+                              try { snapshot = canvas?.toDataURL('image/png'); } catch {}
+                              const newOutfit = { id: crypto.randomUUID(), items: currentOutfit.items, snapshot, createdAt: Date.now() };
+                              setSavedOutfits(prev => [newOutfit, ...prev].slice(0, 12));
+                              toast.success('Outfit saved');
+                            }}
+                          >
+                            Save Outfit
+                          </Button>
+                          <Button 
+                            variant="outline"
+                            size="sm"
+                            className="flex-1"
+                            onClick={() => setCurrentOutfit({ items: [] })}
+                          >
+                            Clear Outfit
+                          </Button>
+                        </div>
                       </div>
                     ) : (
                       <div className="text-center py-8">
@@ -318,6 +369,71 @@ const FittingRoomDashboard = () => {
                         </p>
                       </div>
                     )}
+                  </CardContent>
+                </Card>
+
+                {/* Saved Outfits */}
+                {savedOutfits.length > 0 && (
+                  <Card className="glass">
+                    <CardHeader>
+                      <CardTitle className="text-lg">Saved Outfits</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="grid grid-cols-2 gap-3">
+                        {savedOutfits.map(outfit => (
+                          <div key={outfit.id} className="p-2 rounded-lg bg-secondary/50">
+                            <div className="aspect-video rounded mb-2 overflow-hidden bg-background/50 flex items-center justify-center">
+                              {outfit.snapshot ? (
+                                <img src={outfit.snapshot} alt="saved outfit" className="w-full h-full object-cover" />
+                              ) : (
+                                <span className="text-xs text-muted-foreground">No preview</span>
+                              )}
+                            </div>
+                            <div className="flex gap-2">
+                              <Button size="sm" className="flex-1" onClick={() => setCurrentOutfit({ items: outfit.items })}>Apply</Button>
+                              <Button size="sm" variant="outline" onClick={() => setSavedOutfits(prev => prev.filter(o => o.id !== outfit.id))}>Delete</Button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </CardContent>
+                  </Card>
+                )}
+
+                {/* Size/Fit Feedback */}
+                <Card className="glass">
+                  <CardHeader>
+                    <CardTitle className="text-lg">Size & Fit Feedback</CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-3">
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm text-muted-foreground">Overall size:</span>
+                      <div className="flex gap-1">
+                        <Button size="sm" variant={fitFeedback.size === 'small' ? 'default' : 'secondary'} onClick={() => setFitFeedback(f => ({ ...f, size: 'small' }))}>Small</Button>
+                        <Button size="sm" variant={fitFeedback.size === 'perfect' ? 'default' : 'secondary'} onClick={() => setFitFeedback(f => ({ ...f, size: 'perfect' }))}>Perfect</Button>
+                        <Button size="sm" variant={fitFeedback.size === 'large' ? 'default' : 'secondary'} onClick={() => setFitFeedback(f => ({ ...f, size: 'large' }))}>Large</Button>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm text-muted-foreground">Comfort:</span>
+                      <div className="flex gap-1">
+                        {[1,2,3,4,5].map(n => (
+                          <Button key={n} size="sm" variant={fitFeedback.comfort === n ? 'default' : 'secondary'} onClick={() => setFitFeedback(f => ({ ...f, comfort: n }))}>{n}</Button>
+                        ))}
+                      </div>
+                    </div>
+                    <div>
+                      <textarea 
+                        className="w-full p-2 rounded border border-border/50 bg-background"
+                        rows={3}
+                        placeholder="Anything to improve?"
+                        value={fitFeedback.notes}
+                        onChange={(e) => setFitFeedback(f => ({ ...f, notes: e.target.value }))}
+                      />
+                    </div>
+                    <div className="flex justify-end">
+                      <Button size="sm" onClick={() => { toast.success('Thanks for your feedback!'); setFitFeedback({ size: 'perfect', comfort: 4, notes: '' }); }}>Submit</Button>
+                    </div>
                   </CardContent>
                 </Card>
 
@@ -333,7 +449,7 @@ const FittingRoomDashboard = () => {
                     </div>
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">Saved Outfits</span>
-                      <span className="font-medium">7</span>
+                      <span className="font-medium">{savedOutfits.length}</span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">Wishlist Items</span>
@@ -350,7 +466,7 @@ const FittingRoomDashboard = () => {
           </TabsContent>
 
           <TabsContent value="tryOn" className="mt-0">
-            <VirtualTryOnInterface currentOutfit={currentOutfit} />
+            <DressingRoom avatarUrl="/avatars/default-avatar.jpg" />
           </TabsContent>
 
           <TabsContent value="wishlist" className="mt-0">

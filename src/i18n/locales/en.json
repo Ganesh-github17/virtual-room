@@ -1,0 +1,40 @@
+{
+  "avatar": {
+    "title": "Create Your Avatar",
+    "subtitle": "Customize your virtual avatar for the perfect try-on experience",
+    "features": {
+      "title": "Features",
+      "skinTone": "Skin Tone",
+      "hairStyle": "Hair Style",
+      "hairColor": "Hair Color",
+      "faceShape": "Face Shape",
+      "gender": "Gender Expression"
+    },
+    "clothing": {
+      "title": "Clothing",
+      "categories": {
+        "casual": "Casual",
+        "formal": "Formal",
+        "traditional": "Traditional"
+      },
+      "items": {
+        "tshirt": "T-Shirt",
+        "jeans": "Jeans",
+        "blazer": "Blazer",
+        "kurta": "Kurta"
+      }
+    },
+    "camera": {
+      "title": "Camera Capture",
+      "startCapture": "Start Camera",
+      "takePhoto": "Take Photo",
+      "retake": "Retake",
+      "processing": "Processing measurement..."
+    },
+    "actions": {
+      "save": "Save Avatar",
+      "reset": "Reset",
+      "tryOn": "Try On Clothes"
+    }
+  }
+}

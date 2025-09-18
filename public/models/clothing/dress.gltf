@@ -1,0 +1,130 @@
+{
+  "asset": {
+    "generator": "gltfpack 0.19",
+    "version": "2.0"
+  },
+  "extensionsUsed": [
+    "KHR_materials_unlit",
+    "KHR_draco_mesh_compression"
+  ],
+  "scene": 0,
+  "scenes": [
+    {
+      "nodes": [
+        0
+      ]
+    }
+  ],
+  "nodes": [
+    {
+      "name": "Dress",
+      "children": [1, 2],
+      "translation": [0, 0, 0]
+    },
+    {
+      "name": "DressCloth",
+      "mesh": 0,
+      "translation": [0, 1.2, 0]
+    },
+    {
+      "name": "DressCollider",
+      "mesh": 1,
+      "translation": [0, 1.2, 0],
+      "visible": false
+    }
+  ],
+  "meshes": [
+    {
+      "name": "DressCloth",
+      "primitives": [
+        {
+          "attributes": {
+            "POSITION": 0,
+            "NORMAL": 1,
+            "TEXCOORD_0": 2,
+            "JOINTS_0": 3,
+            "WEIGHTS_0": 4
+          },
+          "indices": 5,
+          "material": 0,
+          "extensions": {
+            "KHR_draco_mesh_compression": {
+              "bufferView": 0,
+              "attributes": {
+                "POSITION": 0,
+                "NORMAL": 1,
+                "TEXCOORD_0": 2,
+                "JOINTS_0": 3,
+                "WEIGHTS_0": 4
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "DressCollider",
+      "primitives": [
+        {
+          "attributes": {
+            "POSITION": 6,
+            "NORMAL": 7
+          },
+          "indices": 8,
+          "material": 1
+        }
+      ]
+    }
+  ],
+  "materials": [
+    {
+      "name": "DressMaterial",
+      "pbrMetallicRoughness": {
+        "baseColorFactor": [0.8, 0.2, 0.2, 1],
+        "metallicFactor": 0.1,
+        "roughnessFactor": 0.8
+      }
+    },
+    {
+      "name": "ColliderMaterial",
+      "pbrMetallicRoughness": {
+        "baseColorFactor": [1, 0, 0, 0.5],
+        "metallicFactor": 0,
+        "roughnessFactor": 1
+      },
+      "alphaMode": "BLEND"
+    }
+  ],
+  "skins": [
+    {
+      "joints": [0, 1, 2],
+      "inverseBindMatrices": 9
+    }
+  ],
+  "animations": [
+    {
+      "name": "ClothPhysics",
+      "channels": [
+        {
+          "sampler": 0,
+          "target": {
+            "node": 1,
+            "path": "weights"
+          }
+        }
+      ],
+      "samplers": [
+        {
+          "input": 10,
+          "output": 11
+        }
+      ]
+    }
+  ],
+  "buffers": [
+    {
+      "byteLength": 1234,
+      "uri": "dress_data.bin"
+    }
+  ]
+}

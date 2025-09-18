@@ -1,0 +1,18 @@
+{
+    "format": "graph-model",
+    "generatedBy": "placeholder",
+    "convertedBy": "placeholder",
+    "modelTopology": {
+        "node": [
+            {
+                "name": "input",
+                "op": "Placeholder"
+            },
+            {
+                "name": "output",
+                "op": "Identity"
+            }
+        ]
+    },
+    "weightsManifest": []
+}

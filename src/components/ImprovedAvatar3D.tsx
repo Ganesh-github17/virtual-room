@@ -1,5 +1,5 @@
 import { Canvas, useFrame } from '@react-three/fiber';
-import { OrbitControls, Environment, Center, Html, useTexture } from '@react-three/drei';
+import { OrbitControls, Environment, Center, Html, useGLTF } from '@react-three/drei';
 import { Suspense, useRef, useState, useCallback } from 'react';
 import { motion } from 'framer-motion';
 import * as THREE from 'three';
@@ -19,114 +19,152 @@ interface Avatar3DProps {
     hips: number;
   };
   clothingItem?: {
-    type: 'shirt' | 'pants' | 'dress';
+    type: 'shirt' | 'pants' | 'dress' | 'jacket';
     color: string;
     name: string;
   };
+  clothingItems?: Array<{
+    type: 'shirt' | 'pants' | 'dress' | 'jacket';
+    color: string;
+    name: string;
+  }>
   faceTexture?: string;
 }
 
-// Realistic Shirt Mesh Component
-const ShirtMesh = ({ color, scale }: { color: string; scale: [number, number, number] }) => {
-  const meshRef = useRef<THREE.Mesh>(null);
-  
-  useFrame((state) => {
-    if (meshRef.current) {
-      meshRef.current.rotation.y = Math.sin(state.clock.elapsedTime * 0.5) * 0.05;
-    }
-  });
-
+// Procedural fallback clothing primitives (rendered if GLTF fails)
+const FallbackShirt = ({ color, heightScale, measurements }: { color: string; heightScale: number; measurements?: { chest: number; waist: number } }) => {
+  const torsoHeight = 1.9 * heightScale;
+  const torsoWidth = (measurements?.chest ? measurements.chest / 55 : 1.8);
+  const torsoDepth = 0.42;
+  const sleeveLen = 1.45 * heightScale;
+  const sleeveRadiusTop = 0.26;
+  const sleeveRadiusBot = 0.36;
   return (
     <group>
-      {/* Main Shirt Body */}
-      <mesh ref={meshRef} position={[0, 0.5, 0.05]} scale={[scale[0] * 1.1, scale[1] * 0.8, scale[2] * 1.1]}>
-        <boxGeometry args={[1.8, 2.2, 0.3]} />
-        <meshStandardMaterial 
-          color={color}
-          roughness={0.7}
-          metalness={0.1}
-          transparent
-          opacity={0.95}
-        />
+      <mesh position={[0, 0.6 * heightScale, 0]}>
+        <boxGeometry args={[torsoWidth, torsoHeight, torsoDepth]} />
+        <meshStandardMaterial color={color} roughness={0.6} metalness={0.05} transparent opacity={0.95} />
       </mesh>
-      
-      {/* Shirt Sleeves */}
-      <mesh position={[-1.4, 0.8, 0.05]} scale={scale} rotation={[0, 0, -0.2]}>
-        <cylinderGeometry args={[0.25, 0.35, 1.5, 8]} />
-        <meshStandardMaterial 
-          color={color}
-          roughness={0.7}
-          metalness={0.1}
-        />
+      <mesh position={[-(torsoWidth/2 + 0.5), 0.8 * heightScale, 0]}>
+        <cylinderGeometry args={[sleeveRadiusTop, sleeveRadiusBot, sleeveLen, 12]} />
+        <meshStandardMaterial color={color} roughness={0.7} />
       </mesh>
-      <mesh position={[1.4, 0.8, 0.05]} scale={scale} rotation={[0, 0, 0.2]}>
-        <cylinderGeometry args={[0.25, 0.35, 1.5, 8]} />
-        <meshStandardMaterial 
-          color={color}
-          roughness={0.7}
-          metalness={0.1}
-        />
-      </mesh>
-
-      {/* Shirt Collar */}
-      <mesh position={[0, 1.6, 0.1]} scale={[scale[0] * 0.6, scale[1] * 0.2, scale[2] * 0.8]}>
-        <torusGeometry args={[0.8, 0.15, 8, 16]} />
-        <meshStandardMaterial 
-          color={new THREE.Color(color).multiplyScalar(0.8)}
-          roughness={0.6}
-        />
+      <mesh position={[torsoWidth/2 + 0.5, 0.8 * heightScale, 0]}>
+        <cylinderGeometry args={[sleeveRadiusTop, sleeveRadiusBot, sleeveLen, 12]} />
+        <meshStandardMaterial color={color} roughness={0.7} />
       </mesh>
     </group>
   );
 };
 
-// Realistic Pants Mesh Component
-const PantsMesh = ({ color, scale }: { color: string; scale: [number, number, number] }) => {
-  const meshRef = useRef<THREE.Mesh>(null);
-  
-  useFrame((state) => {
-    if (meshRef.current) {
-      meshRef.current.rotation.y = Math.sin(state.clock.elapsedTime * 0.3) * 0.03;
-    }
-  });
-
+const FallbackPants = ({ color, heightScale, measurements }: { color: string; heightScale: number; measurements?: { waist: number; hips: number; inseam?: number } }) => {
+  const beltRadiusTop = (measurements?.waist ? measurements.waist / 90 : 1.2);
+  const beltRadiusBot = (measurements?.hips ? measurements.hips / 95 : 1.1);
+  const legLen = (measurements?.inseam ? measurements.inseam / 25 : 3.4) * heightScale;
+  const legRadius = (measurements?.hips ? measurements.hips / 220 : 0.38);
   return (
     <group>
-      {/* Pants Waist */}
-      <mesh position={[0, -0.5, 0.05]} scale={[scale[0] * 1.05, scale[1] * 0.3, scale[2] * 1.05]}>
-        <cylinderGeometry args={[1.2, 1.1, 0.4, 12]} />
-        <meshStandardMaterial 
-          color={color}
-          roughness={0.8}
-          metalness={0.05}
-        />
+      <mesh position={[0, -0.6 * heightScale, 0]}>
+        <cylinderGeometry args={[beltRadiusTop, beltRadiusBot, 0.45, 16]} />
+        <meshStandardMaterial color={color} roughness={0.8} />
       </mesh>
-
-      {/* Left Leg */}
-      <mesh ref={meshRef} position={[-0.4, -2.8, 0.05]} scale={scale}>
-        <cylinderGeometry args={[0.35, 0.45, 3.5, 8]} />
-        <meshStandardMaterial 
-          color={color}
-          roughness={0.8}
-          metalness={0.05}
-        />
+      <mesh position={[-0.45, -2.7 * heightScale, 0]}>
+        <cylinderGeometry args={[legRadius, legRadius + 0.1, legLen, 12]} />
+        <meshStandardMaterial color={color} roughness={0.8} />
       </mesh>
-
-      {/* Right Leg */}
-      <mesh position={[0.4, -2.8, 0.05]} scale={scale}>
-        <cylinderGeometry args={[0.35, 0.45, 3.5, 8]} />
-        <meshStandardMaterial 
-          color={color}
-          roughness={0.8}
-          metalness={0.05}
-        />
+      <mesh position={[0.45, -2.7 * heightScale, 0]}>
+        <cylinderGeometry args={[legRadius, legRadius + 0.1, legLen, 12]} />
+        <meshStandardMaterial color={color} roughness={0.8} />
       </mesh>
     </group>
   );
 };
+
+const FallbackDress = ({ color, heightScale, measurements }: { color: string; heightScale: number; measurements?: { chest: number; waist: number; hips: number } }) => {
+  const topRadius = (measurements?.chest ? measurements.chest / 90 : 1.1);
+  const bottomRadius = (measurements?.hips ? measurements.hips / 80 : 2.2);
+  const length = 4.6 * heightScale;
+  return (
+    <mesh position={[0, -0.8 * heightScale, 0]}>
+      <cylinderGeometry args={[bottomRadius, topRadius, length, 24]} />
+      <meshStandardMaterial color={color} roughness={0.6} metalness={0.1} transparent opacity={0.9} />
+    </mesh>
+  );
+};
+
+// Static GLTF clothing overlay (quick visual fit)
+function GLBClothing({ type, avatarHeight }: { type: 'shirt' | 'pants' | 'dress' | 'jacket'; avatarHeight: number }) {
+  const url = type === 'shirt'
+    ? '/models/clothing/shirt.gltf'
+    : type === 'pants'
+      ? '/models/clothing/pants.gltf'
+      : type === 'jacket'
+        ? '/models/clothing/jacket.gltf'
+        : '/models/clothing/dress.gltf';
+  const { scene } = useGLTF(url);
+
+  // Normalize by bounding box so it always shows in frame
+  // Scale relative to current avatar body height (base body is ~3.5 units tall)
+  const targetHeights: Record<string, number> = {
+    shirt: avatarHeight * 0.70,
+    jacket: avatarHeight * 0.72,
+    pants: avatarHeight * 0.95,
+    dress: avatarHeight * 1.20,
+  };
+  const yOffsets: Record<string, number> = {
+    shirt: avatarHeight * 0.25,
+    jacket: avatarHeight * 0.25,
+    pants: -avatarHeight * 0.60,
+    dress: -avatarHeight * 0.35,
+  };
+
+  // Clone once so we can transform safely
+  const fitted = scene.clone();
+  const box = new THREE.Box3().setFromObject(fitted);
+  const size = new THREE.Vector3();
+  const center = new THREE.Vector3();
+  box.getSize(size);
+  box.getCenter(center);
+
+  // Re-center to origin
+  fitted.position.sub(center);
+
+  // Scale to target height
+  const currentHeight = size.y || 1;
+  const target = targetHeights[type];
+  const scaleFactor = target / currentHeight;
+  fitted.scale.setScalar(scaleFactor);
+
+  // Position relative to avatar
+  const position: [number, number, number] = [0, yOffsets[type], 0];
+
+  // Nudge materials to avoid z-fighting and ensure visibility
+  fitted.traverse((obj: any) => {
+    if (obj.isMesh && obj.material) {
+      const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+      mats.forEach((m: any) => {
+        m.depthTest = true;
+        m.polygonOffset = true;
+        m.polygonOffsetFactor = 1;
+        m.polygonOffsetUnits = 1;
+      });
+      obj.renderOrder = 10;
+      obj.castShadow = true;
+      obj.receiveShadow = true;
+    }
+  });
+
+  return <group position={position}><primitive object={fitted} /></group>;
+}
+
+// Preload assets to avoid flashes
+useGLTF.preload('/models/clothing/shirt.gltf');
+useGLTF.preload('/models/clothing/pants.gltf');
+useGLTF.preload('/models/clothing/jacket.gltf');
+useGLTF.preload('/models/clothing/dress.gltf');
 
 // Enhanced Avatar Mesh with Face Texture
-const AvatarMesh = ({ measurements, clothingItem, faceTexture }: Avatar3DProps) => {
+const AvatarMesh = ({ measurements, clothingItem, clothingItems, faceTexture }: Avatar3DProps) => {
   const bodyRef = useRef<THREE.Mesh>(null);
   const headRef = useRef<THREE.Mesh>(null);
   
@@ -145,8 +183,8 @@ const AvatarMesh = ({ measurements, clothingItem, faceTexture }: Avatar3DProps) 
   return (
     <group>
       <Center>
-        {/* Base Avatar Body */}
-        <mesh ref={bodyRef} scale={scale} position={[0, 0, 0]}>
+        {/* Base Avatar Body (slightly slimmer when clothing is present) */}
+        <mesh ref={bodyRef} scale={[scale[0] * 0.92, scale[1], scale[2] * 0.92]} position={[0, 0, 0]}>
           <cylinderGeometry args={[0.8, 1.2, 3.5, 16]} />
           <meshStandardMaterial 
             color="#f4c2a1" 
@@ -188,28 +226,17 @@ const AvatarMesh = ({ measurements, clothingItem, faceTexture }: Avatar3DProps) 
         </mesh>
 
         {/* Realistic Clothing Overlay */}
-        {clothingItem && (
-          <>
-            {clothingItem.type === 'shirt' && (
-              <ShirtMesh color={clothingItem.color} scale={scale} />
-            )}
-            {clothingItem.type === 'pants' && (
-              <PantsMesh color={clothingItem.color} scale={scale} />
-            )}
-            {clothingItem.type === 'dress' && (
-              <mesh position={[0, -0.5, 0.05]} scale={[scale[0] * 1.2, scale[1] * 1.5, scale[2] * 1.2]}>
-                <cylinderGeometry args={[1.8, 1.0, 4, 16]} />
-                <meshStandardMaterial 
-                  color={clothingItem.color} 
-                  transparent 
-                  opacity={0.9}
-                  roughness={0.6}
-                  metalness={0.1}
-                />
-              </mesh>
-            )}
-          </>
-        )}
+        {(clothingItems && clothingItems.length > 0 ? clothingItems : (clothingItem ? [clothingItem] : [])).map((ci, idx) => (
+          <group key={`${ci.type}-${idx}`}>
+            {/* Try GLTF garment */}
+            <GLBClothing type={ci.type} avatarHeight={3.5 * scale[1]} />
+            {/* Fallback primitive so something always shows */}
+            {ci.type === 'shirt' && <FallbackShirt color={ci.color} heightScale={scale[1]} measurements={measurements ? { chest: measurements.chest, waist: measurements.waist } : undefined} />}
+            {ci.type === 'pants' && <FallbackPants color={ci.color} heightScale={scale[1]} measurements={measurements ? { waist: measurements.waist, hips: measurements.hips, inseam:  (measurements as any).inseam } : undefined} />}
+            {ci.type === 'dress' && <FallbackDress color={ci.color} heightScale={scale[1]} measurements={measurements ? { chest: measurements.chest, waist: measurements.waist, hips: measurements.hips } : undefined} />}
+            {ci.type === 'jacket' && <FallbackShirt color={ci.color} heightScale={scale[1]} measurements={measurements ? { chest: measurements.chest, waist: measurements.waist } : undefined} />}
+          </group>
+        ))}
 
         {/* Improved Ground with Reflection */}
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -4.8, 0]} receiveShadow>
@@ -306,7 +333,7 @@ const FaceUpload = ({ onFaceUpload }: { onFaceUpload: (faceUrl: string) => void 
   );
 };
 
-const ImprovedAvatar3D = ({ measurements, clothingItem }: Avatar3DProps) => {
+const ImprovedAvatar3D = ({ measurements, clothingItem, clothingItems }: Avatar3DProps) => {
   const [isRotating, setIsRotating] = useState(false);
   const [faceTexture, setFaceTexture] = useState<string>('');
   const [showFaceUpload, setShowFaceUpload] = useState(false);
@@ -364,6 +391,7 @@ const ImprovedAvatar3D = ({ measurements, clothingItem }: Avatar3DProps) => {
               <AvatarMesh 
                 measurements={measurements} 
                 clothingItem={clothingItem}
+                clothingItems={clothingItems}
                 faceTexture={faceTexture}
               />
               
