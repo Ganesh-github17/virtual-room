@@ -18,7 +18,7 @@ import {
   Download
 } from 'lucide-react';
 
-import Avatar3D from './Avatar3D';
+import Avatar3D from './ImprovedAvatar3D';
 import MeasurementForm from './MeasurementForm';
 import ClothingCatalog from './ClothingCatalog';
 import VirtualTryOnInterface from './VirtualTryOnInterface';
